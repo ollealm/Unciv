@@ -163,6 +163,7 @@ object MapRenderer {
             }
             if (drawOverlay) tile.resource?.let { name ->
                 val resource = game.ruleset.tileResources[name] ?: return@let
+                if (!civ.canSeeResource(resource)) return@let // a resource this people has not learned to see is not on their map
                 g.color = when (resource.resourceType.name) { "Luxury" -> Color(190, 140, 30); "Strategic" -> Color(150, 50, 40); else -> Color(90, 80, 60, 120) }
                 g.fillOval((x + RADIUS * 0.45f - 2.5f).toInt(), (y - RADIUS * 0.45f - 2.5f).toInt(), 5, 5)
             }

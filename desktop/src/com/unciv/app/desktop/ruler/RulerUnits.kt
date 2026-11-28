@@ -747,7 +747,7 @@ class RulerUnits(private val log: (Civilization, String) -> Unit) {
             for (near in tile.getTilesInDistance(RulerOverrides.FIELDS)) {
                 if (!near.isExplored(civ)) continue
                 score += when (near.baseTerrain) { "Grassland" -> 2f; "Plains" -> 1.6f; "Coast" -> 1f; "Desert", "Tundra", "Snow", "Ocean", "Mountain" -> 0.2f; else -> 1f }
-                if (near.resource != null) score += 3f
+                if (seenResource(civ, near) != null) score += 3f
                 if (near.isHill()) score += 0.5f
                 if (near.isAdjacentToRiver()) score += 0.5f
             }
@@ -758,8 +758,12 @@ class RulerUnits(private val log: (Civilization, String) -> Unit) {
         }
     }
 
+    /** The resource on a tile, if this people can see it: one that waits on a technology (iron, coal, oil) is not there for them until they have it.
+     *  The 2026-11-28 game's first letter told of iron and coal by Moscow in 4000 BC, and the realm's own lists then showed none until 320 BC */
+    private fun seenResource(civ: Civilization, tile: Tile): String? = tile.resource?.takeIf { civ.canSeeResource(tile.tileResource) }
+
     private fun describeSite(civ: Civilization, tile: Tile, rank: Float): String {
-        val resources = tile.getTilesInDistance(RulerOverrides.FIELDS).mapNotNull { it.resource }.groupingBy { it }.eachCount()
+        val resources = tile.getTilesInDistance(RulerOverrides.FIELDS).mapNotNull { seenResource(civ, it) }.groupingBy { it }.eachCount()
             .entries.joinToString { if (it.value > 1) "${it.key} x${it.value}" else it.key }
         val features = listOfNotNull(
             tile.baseTerrain,
