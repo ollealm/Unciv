@@ -540,6 +540,14 @@ class RulerUnits(private val log: (Civilization, String) -> Unit) {
         if (occupant != null && !willSwap && !civilianSwap) throw IllegalArgumentException(
             "${where(civ, target)} is already held by ${if (occupant.civ == civ) "our" else occupant.civ.civName + "'s"} ${occupant.name} #${occupant.id}; two ${if (unit.isCivilian()) "civilians" else "soldiers"} cannot share a tile. " +
             (if (occupant.civ == civ) "Use garrison to swap places with it, pick a tile beside it, or leave it be - the place is already covered." else "Pick another tile."))
+        // A tile another of ours is already ordered to stay on is as good as held: two catapults sent to one hill stood in each other's way for four turns
+        // before the stuck order was dropped (2026-11-28)
+        val staying = setOf("move", "hold", "fortify", "settle")
+        if (action in staying) orders.entries.firstOrNull { (id, other) -> id != unitId && other.action in staying && other.x == x && other.y == y &&
+            civ.units.getUnitById(id)?.let { it.isCivilian() == unit.isCivilian() } == true }?.let { (id, other) ->
+            val bound = civ.units.getUnitById(id)!!
+            throw IllegalArgumentException("Our ${bound.name} #$id is already ordered to ${other.action} at ${where(civ, target)}; two ${if (unit.isCivilian()) "civilians" else "soldiers"} cannot share a tile. Pick a tile beside it, or give that one another order first.")
+        }
         // Orders are given between turns, when a unit has usually spent its movement - and Unciv finds no path at all for a unit with none left
         val path = if (target == unit.getTile()) listOf() else pathTo(unit, target)
         // A way closed only because it puts to sea within an enemy's reach (RulerOverrides.underEnemyShips) is refused in those words, not as no way at all

@@ -292,7 +292,7 @@ class RulerDiplomacy(private val log: (Civilization, String) -> Unit, private va
     fun sweepLost(civ: Civilization) {
         for ((list, whose) in listOf(pending to "Our proposal", officialsPending to "The officials' proposal")) for (entry in list.filter { it.first == civ.civName }.toList()) {
             val other = civ.gameInfo.civilizations.firstOrNull { it.civName == entry.second }
-            if (other != null && other.tradeRequests.any { it.requestingCiv == civ.civID && (if (entry.third == "peace") isPeace(it) else it.trade.reverse().brief(civ.gameInfo) == entry.third) }) continue // still waiting
+            if (other != null && other.tradeRequests.any { it.requestingCiv == civ.civID && (if (entry.third == "peace") isPeace(it) else termsOf(it.trade.reverse(), civ.gameInfo) == entry.third) }) continue // still waiting: found by its terms, as it is kept (with the dated end it never matched, and every dated proposal not answered the same turn was swept here and its answer lost, 2026-11-05 to 11-29)
             list.remove(entry)
             log(civ, "$whose to ${entry.second} (${entry.third}) " + when {
                 !civ.isAlive() -> "lapsed with the fall of ${civ.civName}"
